@@ -6,6 +6,7 @@ import { useToast } from '../../context/ToastContext';
 import StatsFilter from './StatsFilter';
 import StatsProgress from './StatsProgress';
 import StatsLeaderboard from './StatsLeaderboard';
+import { sanitizeExcelRow } from '../../lib/security';
 import { COLS_CHK, computeToStats } from '../../lib/timeStats';
 
 // Tab Thong Ke - Tinh 100% tu client (loc theo thoi gian) + xuat Excel + drill-down
@@ -176,8 +177,8 @@ export default function TabStats({ onDrillDown }) {
           ? `Trực ban: ${item.name}`
           : `${item.name} (${item.roleName})`;
         const avgDisp = item.avgDays === null || item.avgDays === undefined ? '' : Number(item.avgDays.toFixed(1));
-        return [i + 1, label, item.type === 'user' ? 'Trực ban' : 'Chuyên trách',
-                item.total, done, item.missingTasks, `${percent}%`, avgDisp];
+        return sanitizeExcelRow([i + 1, label, item.type === 'user' ? 'Trực ban' : 'Chuyên trách',
+                item.total, done, item.missingTasks, `${percent}%`, avgDisp]);
       }),
     ];
     const wsLeader = XLSX.utils.aoa_to_sheet(leaderAoa);

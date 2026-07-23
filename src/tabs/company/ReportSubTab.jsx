@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react';
 import * as XLSX from 'xlsx';
 import { useToast } from '../../context/ToastContext';
 import { formatDate, formatDateTime } from '../../lib/helpers';
+import { sanitizeExcelRow } from '../../lib/security';
 import { COLS_CHK, computeToStats } from '../../lib/timeStats';
 
 // Sub-tab 3: Xuat bao cao Excel - loc thoi gian + don vi + noi dung
@@ -81,7 +82,7 @@ export default function ReportSubTab({ donVis, allBienDong, allProfiles }) {
         });
         const aoa = [
           ['Mã quản lý','Đơn vị','Tổng BĐ','Hoàn tất','Chưa PMIS','Chưa OMS','Chưa CMIS','Chưa Autocad','Chậm >7 ngày','Tỷ lệ HT'],
-          ...rows,
+          ...rows.map(sanitizeExcelRow),
         ];
         const ws = XLSX.utils.aoa_to_sheet(aoa);
         ws['!cols'] = [{wch:12},{wch:32},{wch:10},{wch:10},{wch:12},{wch:12},{wch:12},{wch:14},{wch:14},{wch:10}];
@@ -117,7 +118,7 @@ export default function ReportSubTab({ donVis, allBienDong, allProfiles }) {
         const aoa = [
           ['Đơn vị','Ngày BĐ','Số ngày tồn','Tuyến','Vị trí','Thiết bị','Trạng thái','Pha','Tài sản',
            'Nội dung','Đơn vị TH','Ghi chú','Còn thiếu','Người nhập','Thời gian nhập'],
-          ...backlog,
+          ...backlog.map(sanitizeExcelRow),
         ];
         const ws = XLSX.utils.aoa_to_sheet(aoa);
         ws['!cols'] = [{wch:28},{wch:12},{wch:10},{wch:12},{wch:12},{wch:12},{wch:10},{wch:8},{wch:8},
@@ -142,7 +143,7 @@ export default function ReportSubTab({ donVis, allBienDong, allProfiles }) {
           rows.push([d.ten_day_du, 'Chuyên trách CMIS',    cmisHolder,    totalD, dvBD.filter(x => !x.chk_cmis).length]);
           rows.push([d.ten_day_du, 'Chuyên trách Autocad', autocadHolder, totalD, dvBD.filter(x => !x.chk_autocad).length]);
         }
-        const aoa = [['Đơn vị','Vai trò','Người phụ trách','Tổng BĐ','Số lượt còn thiếu'], ...rows];
+        const aoa = [['Đơn vị','Vai trò','Người phụ trách','Tổng BĐ','Số lượt còn thiếu'], ...rows.map(sanitizeExcelRow)];
         const ws = XLSX.utils.aoa_to_sheet(aoa);
         ws['!cols'] = [{wch:28},{wch:22},{wch:28},{wch:10},{wch:18}];
         ws['!freeze'] = { xSplit: 0, ySplit: 1 };
@@ -173,7 +174,7 @@ export default function ReportSubTab({ donVis, allBienDong, allProfiles }) {
         }
         const aoa = [
           ['Đơn vị','Tổ','Tổng lượt','≤1 ngày','2-3 ngày','4-5 ngày','6-7 ngày','>7 ngày','TB (ngày)'],
-          ...rows,
+          ...rows.map(sanitizeExcelRow),
         ];
         const ws = XLSX.utils.aoa_to_sheet(aoa);
         ws['!cols'] = [{wch:28},{wch:10},{wch:12},{wch:10},{wch:10},{wch:10},{wch:10},{wch:10},{wch:12}];

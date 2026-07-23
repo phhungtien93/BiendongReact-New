@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { formatDate, formatDateTime, taiSanColorClass, trangThaiBadgeClass } from '../../lib/helpers';
+import { sanitizeHtml } from '../../lib/security';
 import PasswordConfirmModal from '../../components/PasswordConfirmModal';
 
 // Modal xem chi tiết biến động — logic tick checklist giữ 100% như app HTML gốc
@@ -109,10 +110,11 @@ export default function ViewModal({ record, onClose, onUpdated }) {
                 <i className="fa-solid fa-triangle-exclamation text-amber-500 text-lg mt-0.5"></i>
                 <div>
                   <h4 className="text-sm font-bold text-amber-800 mb-1">Bản ghi đã được chỉnh sửa</h4>
-                  {/* lich_su_sua chứa HTML do chính app tạo (đã escape user data ở bên trong) */}
+                  {/* lich_su_sua chua HTML do EditModal tao. Van sanitize
+                      truoc khi render de phong nguoi ghi thang qua REST bo qua frontend. */}
                   <div
                     className="text-xs text-amber-700 leading-relaxed space-y-1"
-                    dangerouslySetInnerHTML={{ __html: record.lich_su_sua }}
+                    dangerouslySetInnerHTML={{ __html: sanitizeHtml(record.lich_su_sua) }}
                   />
                 </div>
               </div>
