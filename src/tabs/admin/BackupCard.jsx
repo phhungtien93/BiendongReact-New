@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { formatDateTime } from '../../lib/helpers';
+import { sanitizeExcelCell } from '../../lib/security';
 
 // Khoi sao luu du lieu - xuat CSV + XLSX cua toan bo bien dong trong don vi
 // Logic copy tu app HTML goc, giu nguyen dinh dang cot
@@ -101,7 +102,7 @@ export default function BackupCard() {
       const stamp = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}_${pad(now.getHours())}h${pad(now.getMinutes())}`;
       const donViSlug = donVi?.id || 'DV';
 
-      const matrix = rows.map(r => BACKUP_COLUMNS.map(([k]) => formatBackupValue(k, r[k])));
+      const matrix = rows.map(r => BACKUP_COLUMNS.map(([k]) => sanitizeExcelCell(formatBackupValue(k, r[k]))));
 
       // CSV (BOM \uFEFF de Excel mo khong loi font tieng Viet)
       const csvEscape = s => {
