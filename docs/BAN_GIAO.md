@@ -135,11 +135,12 @@ Gói riêng (`backup-tool/`, ngoài repo này). Chạy GitHub Actions 2h sáng, 
 
 ## 8. Checklist go-live
 
+- [ ] Đưa source lên GitHub, kiểm tra `.env` KHÔNG bị commit (mục 10)
 - [ ] Chạy `00_full_setup.sql` trên project mới (không lỗi)
 - [ ] Tạo `company_admin` đầu tiên (mục 4 bước 2)
 - [ ] Đóng open signup / bật email confirm
-- [ ] `.env` frontend trỏ đúng project mới
-- [ ] Build + deploy frontend
+- [ ] `.env` frontend trỏ đúng project mới (mục 10.3) — KHÔNG đặt service_role vào `VITE_`
+- [ ] Build + deploy frontend (biến môi trường khai trong hosting, mục 10.4)
 - [ ] Đăng nhập thử company_admin → tạo 1 đơn vị + 1 user để kiểm tra
 - [ ] (Tùy chọn) Cấu hình backup cho project mới
 - [ ] (Tùy chọn) Thêm error monitoring (Sentry)
@@ -173,3 +174,70 @@ Các lỗ hổng đã phát hiện & vá trong đợt pentest (đều đã kiể
 **Không phát hiện**: SQL Injection (dùng Supabase builder API), CSRF (JWT header, không dùng cookie session).
 
 Tất cả điều trên đã bao gồm sẵn trong `00_full_setup.sql` và mã frontend hiện tại — project mới dựng theo tài liệu này là đã có đầy đủ.
+
+---
+
+## 10. Đưa source code lên GitHub & xử lý `.env`
+
+### 10.1 Hiểu về `.env` trong dự án này (quan trọng)
+
+Dự án dùng 2 biến môi trường, khai báo trong file `.env` ở thư mục gốc:
+
+```
+VITE_SUPABASE_URL=https://<project>.supabase.co
+VITE_SUPABASE_ANON_KEY=<anon key>
+```
+
+**Điểm mấu chốt về bảo mật:**
+- Mọi biến bắt đầu bằng `VITE_` sẽ được Vite **nhúng thẳng vào file JS build ra** (`dist/`). Nghĩa là **bất kỳ ai mở web cũng đọc được** 2 giá trị này. Đây là **bình thường** — `anon key` được thiết kế để công khai, hàng rào bảo mật thật là RLS phía database (xem mục 3).
+- ⚠️ **TUYỆT ĐỐI KHÔNG** đặt `service_role key` hay mật khẩu database vào biến `VITE_`. Chúng sẽ lộ ra công khai và cho toàn quyền bỏ qua RLS. Trong dự án này chỉ dùng `anon key`, đúng chuẩn.
+
+**File `.env` không được commit lên GitHub.** `.gitignore` đã cấu hình sẵn để loại `.env` (và `.env.local`, `.env.production`, `*.tar.gz`). Chỉ có `.env.example` (file mẫu, giá trị giả) được đưa lên repo để người khác biết cần khai báo biến gì.
+
+### 10.2 Đưa source lên một repo GitHub mới
+
+Nếu bàn giao bằng cách tạo repo mới (khác với repo test hiện tại):
+
+```bash
+# 1. Trong thư mục source đã giải nén / clone
+cd bien-dong-react
+
+# 2. Kiểm tra .env KHÔNG nằm trong danh sách sẽ commit (phải KHÔNG thấy .env, chỉ thấy .env.example)
+git status
+git ls-files | grep .env      # chỉ được ra: .env.example
+
+# 3. Nếu bắt đầu từ source rời (chưa có .git):
+git init
+git add .
+git commit -m "Initial commit: app bien dong luoi dien"
+
+# 4. Tạo repo PRIVATE trên github.com (khuyến nghị Private cho code nội bộ),
+#    rồi nối remote và đẩy lên:
+git remote add origin https://github.com/<tai-khoan>/<ten-repo>.git
+git branch -M main
+git push -u origin main
+```
+
+> **Kiểm tra an toàn trước khi push:** chạy `git ls-files | grep .env` — nếu kết quả có `.env` (không phải `.env.example`) thì DỪNG lại, gỡ ra bằng `git rm --cached .env` rồi commit lại. Không để lộ URL/key thật vào lịch sử Git.
+
+### 10.3 Người nhận cấu hình `.env` khi chạy
+
+Sau khi clone repo về:
+
+```bash
+npm install
+cp .env.example .env          # tạo file .env thật từ mẫu
+# Mở .env, điền URL + anon key của project Supabase của họ (Settings → API)
+npm run dev                   # chạy thử
+npm run build                 # build production -> thư mục dist/
+```
+
+### 10.4 Khi deploy lên hosting (Vercel / Netlify)
+
+**Không** upload file `.env` lên hosting. Thay vào đó khai báo biến môi trường trong dashboard của nền tảng:
+
+- **Vercel**: Project → Settings → Environment Variables → thêm `VITE_SUPABASE_URL` và `VITE_SUPABASE_ANON_KEY`.
+- **Netlify**: Site configuration → Environment variables → thêm 2 biến trên.
+- Sau đó nền tảng tự build (`npm run build`) và nhúng biến vào bundle.
+
+Nếu deploy lên **máy chủ nội bộ** (nginx/apache): tạo `.env` trực tiếp trên máy build, chạy `npm run build`, rồi copy thư mục `dist/` lên web server. File `.env` chỉ cần lúc build, không cần đưa lên server chạy.
